@@ -70,9 +70,10 @@ const firstProject = projects[0];
 	import { navigate } from 'astro:transitions/client';
 	import { animatePermutation, characterPool, randomCharacter, shuffle } from '../scripts/scramble';
 
-	const SCRAMBLE_DURATION = 560;
+	const SCROLL_ANIMATION_SPEED = 1.2;
+	const SCRAMBLE_DURATION = 560 / SCROLL_ANIMATION_SPEED;
 	const SCRAMBLE_TICK = 46;
-	const TRANSITION_DURATION = 720;
+	const TRANSITION_DURATION = 720 / SCROLL_ANIMATION_SPEED;
 	const PAGE_TRANSITION_SPEED = 1.8;
 	const CTA_SCROLL_LIFT = 24;
 	const INTRO_MIN_PROJECT_DURATION = 80 / PAGE_TRANSITION_SPEED;
@@ -82,7 +83,7 @@ const firstProject = projects[0];
 	const INTRO_BOUNCE_SHAPE_PEAK = 27 / 256;
 	const INTRO_QUALITY_FINISH_DURATION = 620 / PAGE_TRANSITION_SPEED;
 	const SCROLL_PIXELATION_MAX = 0.44;
-	const SCROLL_QUALITY_FINISH_DURATION = 680;
+	const SCROLL_QUALITY_FINISH_DURATION = 680 / SCROLL_ANIMATION_SPEED;
 	const WHEEL_THRESHOLD = 90;
 	const SCROLL_CENTER = 50000;
 	const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -1215,7 +1216,7 @@ const firstProject = projects[0];
 	.showcase__panel {
 		position: absolute;
 		inset: 0;
-		transition: transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
+		transition: transform 600ms cubic-bezier(0.22, 1, 0.36, 1);
 		will-change: transform;
 	}
 
