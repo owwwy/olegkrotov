@@ -25,7 +25,7 @@ const numberedGallery = (
 export const projects: Project[] = [
 	{
 		slug: 'blagodey',
-		title: 'Blagodey',
+		title: 'BLAGODEY',
 		caseDescription: 'Прозрачная платформа для питомцев и приютов',
 		website: 'blagodey.ru',
 		category: 'Прозрачная платформа для питомцев и приютов',
