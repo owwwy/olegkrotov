@@ -77,6 +77,7 @@ const animatedVideos = new Set([
 		<main
 			class:list={['case-page', { 'case-page--dark-content': project.slug === 'podryado' }]}
 			data-home-project-covers={JSON.stringify(homeProjectCovers)}
+			data-slug={project.slug}
 		>
 			<header class="case-header">
 				<div class="case-header__meta">
@@ -169,8 +170,12 @@ const animatedVideos = new Set([
 		</main>
 		<script>
 			import Lenis from 'lenis';
+			import { setupCasePull } from '../scripts/casePull';
 			import { animatePermutation, characterPool, randomCharacter } from '../scripts/scramble';
 
+			function mountCase() {
+			const controller = new AbortController();
+			const { signal } = controller;
 			const PAGE_TRANSITION_SPEED = 1.8;
 			const viewport = document.querySelector<HTMLElement>('[data-case-viewport]');
 			const content = document.querySelector<HTMLElement>('[data-case-content]');
@@ -186,7 +191,7 @@ const animatedVideos = new Set([
 			const prefetchedHomeCovers: HTMLImageElement[] = [];
 			let homeCoverPrefetchStarted = false;
 			const prefetchHomeCovers = () => {
-				if (mobileCase || homeCoverPrefetchStarted) return;
+				if (signal.aborted || mobileCase || homeCoverPrefetchStarted) return;
 				homeCoverPrefetchStarted = true;
 				let sources: string[] = [];
 				try { sources = JSON.parse(casePage?.dataset.homeProjectCovers ?? '[]'); } catch {}
@@ -199,9 +204,9 @@ const animatedVideos = new Set([
 				});
 			};
 			const scheduleHomeCoverPrefetch = () => {
-				if (mobileCase || homeCoverPrefetchStarted) return;
+				if (signal.aborted || mobileCase || homeCoverPrefetchStarted) return;
 				if ('requestIdleCallback' in window) {
-					window.requestIdleCallback(prefetchHomeCovers, { timeout: 4200 });
+						window.requestIdleCallback(prefetchHomeCovers, { timeout: 4200 });
 				} else window.setTimeout(prefetchHomeCovers, 1800);
 			};
 			const firstCaseImage = content?.querySelector<HTMLImageElement>('img');
@@ -220,6 +225,10 @@ const animatedVideos = new Set([
 				}));
 			}
 			if (viewport && content) {
+				if (casePage) setupCasePull(casePage, viewport, signal, () => {
+					controller.abort();
+					mountCase();
+				});
 				let minimapScale = 1;
 				let minimapStripOffset = 0;
 				const updateMinimap = (scroll = viewport.scrollTop) => {
@@ -246,7 +255,7 @@ const animatedVideos = new Set([
 					minimapAfter.style.top = `${top + windowHeight}px`;
 				};
 				const contentMedia = [...content.querySelectorAll<HTMLElement>('img, video')];
-				document.querySelectorAll<HTMLImageElement>('.case-minimap__strip img').forEach((image, index) => {
+				casePage?.querySelectorAll<HTMLImageElement>('.case-minimap__strip img').forEach((image, index) => {
 					const updateWeight = () => {
 						if (image.naturalWidth) {
 							image.style.flexGrow = `${image.naturalHeight / image.naturalWidth}`;
@@ -293,8 +302,13 @@ const animatedVideos = new Set([
 							easing: (value: number) => 1 - Math.pow(1 - value, 4),
 						});
 					});
-					window.addEventListener('resize', () => updateMinimap(caseScroll.scroll), { passive: true });
-					new ResizeObserver(() => updateMinimap(caseScroll.scroll)).observe(content);
+					window.addEventListener('resize', () => updateMinimap(caseScroll.scroll), { passive: true, signal });
+					const resize = new ResizeObserver(() => updateMinimap(caseScroll.scroll));
+					resize.observe(content);
+					signal.addEventListener('abort', () => {
+						resize.disconnect();
+						caseScroll.destroy();
+					});
 					requestAnimationFrame(() => updateMinimap(0));
 				}
 
@@ -333,6 +347,13 @@ const animatedVideos = new Set([
 					});
 				}, { root: mobileCase ? null : viewport, rootMargin: '60% 0px', threshold: 0 });
 				animatedMedia.forEach((media) => animationObserver.observe(media));
+				signal.addEventListener('abort', () => {
+					animationObserver.disconnect();
+					animatedMedia.forEach(media => {
+						clearTimeout(unloadTimers.get(media));
+						if (media instanceof HTMLVideoElement) media.pause();
+					});
+				});
 			}
 
 			const caseScrambleLockedCharacters = new Set([' ']);
@@ -488,7 +509,7 @@ const animatedVideos = new Set([
 				}
 				let exitCanvasAttached = false;
 				const visibleMedia = [...(content?.querySelectorAll<HTMLImageElement | HTMLVideoElement>('img, video') ?? [])];
-				const texts = [...document.querySelectorAll<HTMLElement>('[data-case-reveal]')].map((element) => ({
+				const texts = [...casePage!.querySelectorAll<HTMLElement>('[data-case-reveal]')].map((element) => ({
 					element,
 					characters: [...(element.dataset.value ?? '')],
 					spans: [...element.querySelectorAll<HTMLElement>('span')],
@@ -585,7 +606,9 @@ const animatedVideos = new Set([
 					prefetchHomeCovers();
 					await leaveCase();
 				} });
-			}) as EventListener);
+			}) as EventListener, { signal });
+			}
+			mountCase();
 		</script>
 	</body>
 </html>
@@ -625,6 +648,20 @@ const animatedVideos = new Set([
 
 	.case-page--dark-content {
 		--case-content-background: #000;
+	}
+
+	.case-page.case-preview {
+		position: fixed;
+		inset: 0;
+		height: 100dvh;
+		overflow: hidden;
+		translate: 0 100vh;
+		z-index: 6;
+		pointer-events: none;
+	}
+
+	:global(.case-leaving) .case-preview {
+		display: none;
 	}
 
 	.case-header {

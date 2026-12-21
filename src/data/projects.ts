@@ -9,6 +9,8 @@ export interface Project {
 	gallery?: string[];
 }
 
+export const mobileOrder = ['busa', 'jetsite', 'addinol', 's-industrial', 'upravlead', 'podryado'];
+
 const numberedGallery = (
 	directory: string,
 	count: number,
