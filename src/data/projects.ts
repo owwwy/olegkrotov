@@ -29,7 +29,7 @@ export const projects: Project[] = [
 		category: 'Дизайн платформы алгоритмической криптоторговли',
 		image: '/projects/busa.webp',
 		imageAlt: 'Проект BUSA',
-		gallery: numberedGallery('busa', 12),
+		gallery: numberedGallery('busa', 20),
 	},
 	{
 		slug: 'upravlead',
