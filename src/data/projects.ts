@@ -9,7 +9,7 @@ export interface Project {
 	gallery?: string[];
 }
 
-export const mobileOrder = ['busa', 'jetsite', 'addinol', 's-industrial', 'upravlead', 'podryado'];
+export const mobileOrder = ['blagodey', 'busa', 'jetsite', 'addinol', 's-industrial', 'upravlead', 'podryado'];
 
 const numberedGallery = (
 	directory: string,
@@ -23,6 +23,16 @@ const numberedGallery = (
 	});
 
 export const projects: Project[] = [
+	{
+		slug: 'blagodey',
+		title: 'Blagodey',
+		caseDescription: 'Прозрачная платформа для питомцев и приютов',
+		website: 'blagodey.ru',
+		category: 'Прозрачная платформа для питомцев и приютов',
+		image: '/projects/blagodey.webp',
+		imageAlt: 'Собака и кошка — проект Blagodey',
+		gallery: numberedGallery('blagodey', 14),
+	},
 	{
 		slug: 'busa',
 		title: 'BUSA',
