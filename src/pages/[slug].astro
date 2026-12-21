@@ -655,7 +655,7 @@ const animatedVideos = new Set([
 		inset: 0;
 		height: 100dvh;
 		overflow: hidden;
-		translate: 0 100vh;
+		translate: 0 100%;
 		z-index: 6;
 		pointer-events: none;
 	}
@@ -680,7 +680,8 @@ const animatedVideos = new Set([
 			transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
 	}
 
-	.case-page.is-header-hidden .case-header {
+	.case-page.is-header-hidden .case-header,
+	.case-page.case-pulling .case-header {
 		opacity: 0;
 		transform: translate3d(0, -20px, 0);
 		pointer-events: none;
@@ -748,8 +749,14 @@ const animatedVideos = new Set([
 		contain: paint;
 	}
 
-	.case-page.is-header-hidden .case-page__layout {
+	.case-page.is-header-hidden .case-page__layout,
+	.case-page.case-pulling .case-page__layout {
 		margin-top: calc((var(--ui-line-height, 24px) + 24px) * -1);
+	}
+
+	.case-page.case-preview .case-page__layout,
+	.case-page.case-preview .case-header {
+		transition: none;
 	}
 
 	:global(.case-entering) .case-page__layout {
@@ -989,6 +996,10 @@ const animatedVideos = new Set([
 			margin-top: 0;
 		}
 
+		.case-page.case-pulling .case-page__layout {
+			margin-top: calc(-56px - env(safe-area-inset-top));
+		}
+
 		.case-page__content {
 			width: 100%;
 			max-width: none;
@@ -996,6 +1007,7 @@ const animatedVideos = new Set([
 
 		.case-page__layout {
 			display: block;
+			transition: margin-top 300ms cubic-bezier(.22, 1, .36, 1);
 			width: 100%;
 			min-height: 0;
 			flex: none;
@@ -1006,5 +1018,9 @@ const animatedVideos = new Set([
 		.case-minimap {
 			display: none;
 		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.case-page .case-header, .case-page .case-page__layout { transition: none; }
 	}
 </style>

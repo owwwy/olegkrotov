@@ -35,7 +35,7 @@ export function setupCasePull(page: HTMLElement, viewport: HTMLElement, signal: 
 	let lastWheel = -Infinity;
 	let lastDelta = 0;
 	let wheelArmed = false;
-	const threshold = 210;
+	const threshold = 300;
 	const leaving = () => signal.aborted || document.documentElement.classList.contains('case-leaving');
 
 	async function prepare() {
@@ -50,7 +50,7 @@ export function setupCasePull(page: HTMLElement, viewport: HTMLElement, signal: 
 			if (!next || next.dataset.slug !== slug) throw Error('Unexpected case');
 			source = doc;
 			next.inert = true;
-			next.classList.add('case-preview');
+			next.classList.add('case-preview', 'case-pulling');
 			if (mobile) next.querySelector('.case-header__close')?.replaceChildren('Назад');
 			const images = [...next.querySelectorAll<HTMLImageElement>('[data-case-content] img')].slice(0, 3);
 			images.forEach(img => img.loading = 'eager');
@@ -77,13 +77,13 @@ export function setupCasePull(page: HTMLElement, viewport: HTMLElement, signal: 
 	(mobile ? window : viewport).addEventListener('scroll', observeEnd, { passive: true, signal });
 	window.addEventListener('resize', observeEnd, { passive: true, signal });
 
-	function move(offset: number, duration: number) {
+	function move(offset: number, duration: number, easing = 'cubic-bezier(.22,1,.36,1)') {
 		if (!incoming || reduced.matches) return;
 		for (const el of [outgoing, incoming]) {
-			el.style.transition = 'translate ' + duration + 'ms cubic-bezier(.22,1,.36,1)';
+			el.style.transition = 'translate ' + duration + 'ms ' + easing;
 		}
 		outgoing.style.translate = '0 ' + -offset + 'px';
-		incoming.style.translate = '0 ' + (window.innerHeight - offset) + 'px';
+		incoming.style.translate = '0 calc(100% - ' + offset + 'px)';
 	}
 
 	function reset() {
@@ -96,7 +96,7 @@ export function setupCasePull(page: HTMLElement, viewport: HTMLElement, signal: 
 		if (!incoming || !source || committed) return;
 		committed = true;
 		clearTimeout(timer);
-		move(window.innerHeight, 560);
+		move(incoming.getBoundingClientRect().height, 480, 'cubic-bezier(.23,.88,.25,1)');
 		await Promise.allSettled(incoming.getAnimations().map(animation => animation.finished));
 		if (leaving()) return;
 		const metadata = 'title,meta[name="description"],meta[property^="og:"],meta[name^="twitter:"],link[rel="canonical"],link[rel="alternate"],script[type="application/ld+json"]';
@@ -109,14 +109,18 @@ export function setupCasePull(page: HTMLElement, viewport: HTMLElement, signal: 
 		incoming.style.removeProperty('translate');
 		incoming.style.removeProperty('transition');
 		window.scrollTo(0, 0);
+		// Commit the headerless layout before revealing the header in its final position.
+		void incoming.offsetHeight;
+		incoming.classList.remove('case-pulling');
 		remount();
 	}
 
 	function advance(delta: number, touch = false) {
 		if (!ready || !incoming || leaving() || remaining() > 2 || delta <= 0) return;
 		pull = Math.min(threshold, pull + delta);
-		const extent = Math.min(220, innerHeight * .28);
-		move(extent * Math.log1p(3 * pull / threshold) / Math.log(4), 110);
+		const extent = Math.min(210, innerHeight * .24);
+		const resistance = (1 - Math.exp(-2 * pull / threshold)) / (1 - Math.exp(-2));
+		move(extent * resistance, 155);
 		clearTimeout(timer);
 		if (pull >= threshold) void commit();
 		else if (!touch) timer = window.setTimeout(reset, 240);
@@ -165,7 +169,7 @@ export function setupCasePull(page: HTMLElement, viewport: HTMLElement, signal: 
 		} else if (delta > 0) {
 			event.preventDefault();
 			event.stopImmediatePropagation();
-			advance(delta * 1.5, true);
+			advance(delta * 1.8, true);
 		}
 	}, { signal, passive: false, capture: true });
 	const release = () => {
