@@ -52,8 +52,10 @@ const animatedVideos = new Set([
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, viewport-fit=cover" />
 		<script is:inline>
-			if (new URLSearchParams(window.location.search).has('entry')) {
-				window.history.replaceState(window.history.state, '', window.location.pathname);
+			const url = new URL(window.location.href);
+			if (url.searchParams.has('entry')) {
+				url.searchParams.delete('entry');
+				window.history.replaceState(window.history.state, '', url.href);
 			}
 			try {
 				if (sessionStorage.getItem('case-page-transition') === 'true') {
@@ -488,7 +490,6 @@ const animatedVideos = new Set([
 					return;
 				}
 				isLeaving = true;
-				try { sessionStorage.setItem('case-return-home', 'true'); } catch {}
 				document.documentElement.classList.add('case-leaving');
 
 				const exitCanvas = document.createElement('canvas');
@@ -583,7 +584,8 @@ const animatedVideos = new Set([
 				event.preventDefault();
 				prefetchHomeCovers();
 				await leaveCase();
-				window.location.assign(`/?case-return=${Date.now()}`);
+				try { sessionStorage.setItem('case-return-home', 'true'); } catch {}
+				window.location.assign('/');
 			});
 
 			const browserNavigation = (window as typeof window & {
@@ -591,6 +593,7 @@ const animatedVideos = new Set([
 			}).navigation;
 			browserNavigation?.addEventListener('navigate', ((navigationEvent: Event & {
 				navigationType?: string;
+				destination?: { url: string };
 				canIntercept?: boolean;
 				intercept?: (options: { handler: () => Promise<void> }) => void;
 			}) => {
@@ -605,6 +608,9 @@ const animatedVideos = new Set([
 				navigationEvent.intercept({ handler: async () => {
 					prefetchHomeCovers();
 					await leaveCase();
+					if (navigationEvent.destination && new URL(navigationEvent.destination.url).pathname === '/') {
+						try { sessionStorage.setItem('case-return-home', 'true'); } catch {}
+					}
 				} });
 			}) as EventListener, { signal });
 			}

@@ -189,6 +189,7 @@ import TypeScale from '../components/TypeScale.astro';
 				if (copy.dataset.infoAnimationInitialized === 'true') return;
 				copy.dataset.infoAnimationInitialized = 'true';
 				cleanupInfoPage();
+				isReturningHome = false;
 				const controller = new AbortController();
 				document.documentElement.classList.add('info-entering');
 				const textNodes: Text[] = [];
@@ -431,7 +432,6 @@ import TypeScale from '../components/TypeScale.astro';
 							if (destination.pathname === '/') {
 								isReturningHome = true;
 								try { sessionStorage.setItem('info-return-home', 'true'); } catch {}
-								destination.searchParams.set('info-return', Date.now().toString());
 							}
 							void navigate(destination.href);
 						}
@@ -440,7 +440,6 @@ import TypeScale from '../components/TypeScale.astro';
 							if (destination.pathname === '/') {
 								isReturningHome = true;
 								try { sessionStorage.setItem('info-return-home', 'true'); } catch {}
-								destination.searchParams.set('info-return', Date.now().toString());
 							}
 							void navigate(destination.href);
 						}
@@ -455,6 +454,7 @@ import TypeScale from '../components/TypeScale.astro';
 			document.addEventListener('astro:page-load', initializeInfoPage);
 			document.addEventListener('astro:before-swap', (event) => {
 				if (isReturningHome) {
+					isReturningHome = false;
 					const swapEvent = event as Event & { newDocument?: Document };
 					const incomingDocument = swapEvent.newDocument;
 					if (incomingDocument) {

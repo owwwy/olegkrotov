@@ -818,9 +818,7 @@ const firstProject = projects[0];
 				window.location.assign(projectLink.href);
 				return;
 			}
-			const destination = new URL(projectLink.href, window.location.href);
-			destination.searchParams.set('entry', Date.now().toString());
-			runPageExit(destination.href);
+			runPageExit(projectLink.href);
 		};
 		projectLink.addEventListener('click', openProject);
 		projectCta.addEventListener('click', openProject);
