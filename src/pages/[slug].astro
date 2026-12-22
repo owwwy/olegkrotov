@@ -1,5 +1,7 @@
 ---
 import '../styles/fonts.css';
+import { imageMetadata } from 'astro/assets/utils';
+import { readFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { GetStaticPaths } from 'astro';
@@ -44,6 +46,11 @@ const animatedVideos = new Set([
 	'/projects/upravlead/17.webm',
 	'/projects/upravlead/19.webm',
 ]);
+const sizes = await Promise.all(gallery.map(async image => {
+	const still = animatedVideos.has(image) ? image.replace(/\.webm$/, '.poster.webp') : image;
+	const { width, height } = await imageMetadata(await readFile(join(process.cwd(), 'public', still)), still);
+	return { width, height };
+}));
 ---
 
 <!doctype html>
@@ -76,6 +83,12 @@ const animatedVideos = new Set([
 		/>
 	</head>
 	<body>
+		<svg width="0" height="0" aria-hidden="true" style="position:absolute">
+			<filter id="case-lens" x="0%" y="0%" width="100%" height="100%" color-interpolation-filters="sRGB">
+				<feImage id="case-lens-map" width="100%" height="100%" preserveAspectRatio="none" result="lens" />
+				<feDisplacementMap id="case-lens-warp" in="SourceGraphic" in2="lens" xChannelSelector="R" yChannelSelector="G" scale="0" />
+			</filter>
+		</svg>
 		<main
 			class:list={['case-page', { 'case-page--dark-content': project.slug === 'podryado' }]}
 			data-home-project-covers={JSON.stringify(homeProjectCovers)}
@@ -100,10 +113,11 @@ const animatedVideos = new Set([
 				</a>
 			</header>
 			<div class="case-page__layout">
-				<aside class="case-minimap" aria-hidden="true">
+				<aside class="case-minimap-stage" aria-hidden="true">
+					<div class="case-minimap">
 					<div class="case-minimap__track" data-case-minimap-track>
 						<div class="case-minimap__strip" data-case-minimap-strip>
-							{gallery.map((image) => {
+							{gallery.map((image, index) => {
 								const isAnimated = animatedImages.has(image);
 								const isVideo = animatedVideos.has(image);
 								const poster = isVideo
@@ -112,13 +126,14 @@ const animatedVideos = new Set([
 								const thumbnail = poster.endsWith('.webp')
 									? poster.replace('/projects/', '/projects-mobile/')
 									: poster;
-								return <img src={publicAssetExists(thumbnail) ? thumbnail : poster} alt="" loading="lazy" decoding="async" />;
+								return <img style={{ flexGrow: sizes[index].height / sizes[index].width }} src={publicAssetExists(thumbnail) ? thumbnail : poster} alt="" loading="lazy" decoding="async" />;
 							})}
 						</div>
 						<div class="case-minimap__shade case-minimap__shade--before" data-case-minimap-before></div>
 						<div class="case-minimap__shade case-minimap__shade--after" data-case-minimap-after></div>
 					</div>
 					<div class="case-minimap__window" data-case-minimap-window></div>
+					</div>
 				</aside>
 				<div
 					class="case-page__viewport"
@@ -128,51 +143,55 @@ const animatedVideos = new Set([
 				>
 					<canvas class="case-page__pixel-reveal" data-case-pixel-reveal aria-hidden="true"></canvas>
 					<div class="case-page__content" data-case-content>
-						{gallery.map((image, index) => {
-							const isAnimated = animatedImages.has(image);
-							const isVideo = animatedVideos.has(image);
-							const poster = isVideo
-								? image.replace(/\.webm$/, '.poster.webp')
-								: isAnimated ? image.replace(/\.(?:webp|png)$/, '.poster.webp') : image;
-							const mobileImage = image.replace('/projects/', '/projects-mobile/');
-							const hasMobileImage = publicAssetExists(mobileImage);
-							return isVideo ? (
-								<video
-									poster={poster}
-									muted
-									autoplay
-									loop
-									playsinline
-									preload="none"
-									aria-label={`${project.title} — видео ${index + 1}`}
-									data-animated-video-src={image}
-								/>
-							) : isAnimated ? (
-								<img
-									src={poster}
-									alt={`${project.title} — изображение ${index + 1}`}
-									loading={index < 2 ? 'eager' : 'lazy'}
-									decoding="async"
-									data-animated-src={isAnimated ? image : undefined}
-									data-animated-poster={isAnimated ? poster : undefined}
-								/>
-							) : (
-								<img
-									src={hasMobileImage ? mobileImage : image}
-									srcset={hasMobileImage ? `${mobileImage} 1x, ${image} 2x` : undefined}
-									alt={`${project.title} — изображение ${index + 1}`}
-									loading={index < 2 ? 'eager' : 'lazy'}
-									decoding="async"
-								/>
-							);
-						})}
+						<section data-gallery={project.slug}>
+							{gallery.map((image, index) => {
+								const isAnimated = animatedImages.has(image);
+								const isVideo = animatedVideos.has(image);
+								const poster = isVideo
+									? image.replace(/\.webm$/, '.poster.webp')
+									: isAnimated ? image.replace(/\.(?:webp|png)$/, '.poster.webp') : image;
+								const mobileImage = image.replace('/projects/', '/projects-mobile/');
+								const hasMobileImage = publicAssetExists(mobileImage);
+								return isVideo ? (
+									<video {...sizes[index]}
+										poster={poster}
+										muted
+										autoplay
+										loop
+										playsinline
+										preload="none"
+										aria-label={`${project.title} — видео ${index + 1}`}
+										data-animated-video-src={image}
+									/>
+								) : isAnimated ? (
+									<img {...sizes[index]}
+										src={poster}
+										alt={`${project.title} — изображение ${index + 1}`}
+										loading={index < 2 ? 'eager' : 'lazy'}
+										decoding="async"
+										data-animated-src={isAnimated ? image : undefined}
+										data-animated-poster={isAnimated ? poster : undefined}
+									/>
+								) : (
+									<img {...sizes[index]}
+										src={hasMobileImage ? mobileImage : image}
+										srcset={hasMobileImage ? `${mobileImage} 1x, ${image} 2x` : undefined}
+										alt={`${project.title} — изображение ${index + 1}`}
+										loading={index < 2 ? 'eager' : 'lazy'}
+										decoding="async"
+									/>
+								);
+							})}
+						</section>
 					</div>
 				</div>
 			</div>
 		</main>
 		<script>
 			import Lenis from 'lenis';
-			import { setupCasePull } from '../scripts/casePull';
+			import { setupCaseFeed } from '../scripts/caseFeed';
+			import { setupCaseLens } from '../scripts/caseLens';
+			import { caseSnap } from '../scripts/caseSnap';
 			import { animatePermutation, characterPool, randomCharacter } from '../scripts/scramble';
 
 			function mountCase() {
@@ -227,15 +246,13 @@ const animatedVideos = new Set([
 				}));
 			}
 			if (viewport && content) {
-				if (casePage) setupCasePull(casePage, viewport, signal, () => {
-					controller.abort();
-					mountCase();
-				});
+				let current = content.querySelector<HTMLElement>('[data-gallery]')!;
 				let minimapScale = 1;
 				let minimapStripOffset = 0;
 				const updateMinimap = (scroll = viewport.scrollTop) => {
 					if (!minimapTrack || !minimapStrip || !minimapWindow || !minimapBefore || !minimapAfter) return;
-					const scrollHeight = Math.max(viewport.clientHeight, content.scrollHeight);
+					const scrollHeight = Math.max(viewport.clientHeight, current.offsetHeight);
+					scroll = Math.max(0, Math.min(scrollHeight - viewport.clientHeight, scroll - current.offsetTop));
 					const maximumScroll = Math.max(0, scrollHeight - viewport.clientHeight);
 					const scale = minimapTrack.clientWidth / Math.max(1, content.clientWidth);
 					const stripHeight = Math.max(1, scrollHeight * scale);
@@ -256,24 +273,14 @@ const animatedVideos = new Set([
 					minimapBefore.style.height = `${top}px`;
 					minimapAfter.style.top = `${top + windowHeight}px`;
 				};
-				const contentMedia = [...content.querySelectorAll<HTMLElement>('img, video')];
-				casePage?.querySelectorAll<HTMLImageElement>('.case-minimap__strip img').forEach((image, index) => {
-					const updateWeight = () => {
-						if (image.naturalWidth) {
-							image.style.flexGrow = `${image.naturalHeight / image.naturalWidth}`;
-							const contentItem = contentMedia[index];
-							if (contentItem) contentItem.style.aspectRatio = `${image.naturalWidth} / ${image.naturalHeight}`;
-						}
-						updateMinimap(viewport.scrollTop);
-					};
-					if (image.complete) updateWeight();
-					else image.addEventListener('load', updateWeight, { once: true });
-				});
+				let onAppend = () => {};
 				if (mobileCase) {
 					casePage?.classList.remove('is-header-hidden');
 					if (caseThemeColor) caseThemeColor.content = '#ffffff';
 				} else {
-					const caseScroll = new Lenis({
+					const snap = caseSnap(viewport, () => current, signal);
+					const caseScroll: Lenis = new Lenis({
+						virtualScroll: data => snap.input(caseScroll, data),
 						wrapper: viewport,
 						content,
 						eventsTarget: window,
@@ -284,22 +291,27 @@ const animatedVideos = new Set([
 						autoRaf: true,
 						overscroll: false,
 					});
+					onAppend = () => caseScroll.dimensions.resize();
+					const bend = setupCaseLens(viewport, signal);
 					caseScroll.on('scroll', ({ scroll, direction, velocity }) => {
+						bend(velocity);
 						updateMinimap(scroll);
 						if (!casePage || document.documentElement.classList.contains('case-leaving')) return;
-						if (scroll <= 12) {
+						if (snap.settling) return;
+						if (scroll <= 0) {
 							casePage.classList.remove('is-header-hidden');
 							return;
 						}
 						if (Math.abs(velocity) < 0.12) return;
-						casePage.classList.toggle('is-header-hidden', direction > 0);
+						casePage.classList.toggle('is-header-hidden', (snap.direction || direction) > 0);
 					});
 					minimapTrack?.addEventListener('click', (event) => {
+						snap.cancel();
 						caseScroll.resize();
 						const bounds = minimapTrack.getBoundingClientRect();
 						const pointInStrip = event.clientY - bounds.top - minimapStripOffset;
 						const target = pointInStrip / Math.max(0.0001, minimapScale) - viewport.clientHeight / 2;
-						caseScroll.scrollTo(Math.max(0, Math.min(caseScroll.limit, target)), {
+						caseScroll.scrollTo(Math.max(0, current.offsetTop + Math.min(current.offsetHeight - viewport.clientHeight, Math.max(0, target))), {
 							duration: 1.05,
 							easing: (value: number) => 1 - Math.pow(1 - value, 4),
 						});
@@ -314,7 +326,7 @@ const animatedVideos = new Set([
 					requestAnimationFrame(() => updateMinimap(0));
 				}
 
-				const animatedMedia = [...content.querySelectorAll<HTMLImageElement | HTMLVideoElement>('[data-animated-src], [data-animated-video-src]')];
+				const animatedMedia = new Set<HTMLImageElement | HTMLVideoElement>();
 				const unloadTimers = new WeakMap<HTMLImageElement | HTMLVideoElement, number>();
 				const animationObserver = new IntersectionObserver((entries) => {
 					entries.forEach((entry) => {
@@ -348,7 +360,17 @@ const animatedVideos = new Set([
 						unloadTimers.set(media, timer);
 					});
 				}, { root: mobileCase ? null : viewport, rootMargin: '60% 0px', threshold: 0 });
-				animatedMedia.forEach((media) => animationObserver.observe(media));
+				if (casePage) setupCaseFeed(casePage, viewport, content, signal, (gallery) => {
+					gallery.querySelectorAll<HTMLImageElement | HTMLVideoElement>('[data-animated-src], [data-animated-video-src]').forEach(media => {
+						animatedMedia.add(media);
+						animationObserver.observe(media);
+					});
+					onAppend();
+				}, gallery => {
+					current = gallery;
+					casePage.classList.remove('is-header-hidden');
+					updateMinimap();
+				});
 				signal.addEventListener('abort', () => {
 					animationObserver.disconnect();
 					animatedMedia.forEach(media => {
@@ -656,19 +678,16 @@ const animatedVideos = new Set([
 		--case-content-background: #000;
 	}
 
-	.case-page.case-preview {
-		position: fixed;
-		inset: 0;
-		height: 100dvh;
-		overflow: hidden;
-		translate: 0 100%;
-		z-index: 6;
-		pointer-events: none;
+	[data-gallery] {
+		background: white;
+		border-radius: 3px;
+		overflow: clip;
+		outline: 1px solid rgb(25 25 28 / 12%);
+		outline-offset: -1px;
 	}
-
-	:global(.case-leaving) .case-preview {
-		display: none;
-	}
+	[data-gallery] + [data-gallery] { margin-top: 40px; }
+	.case-page__viewport:global(.has-case-frames) [data-gallery] { outline: none; }
+	[data-gallery="podryado"] { background: black; }
 
 	.case-header {
 		display: flex;
@@ -686,8 +705,7 @@ const animatedVideos = new Set([
 			transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
 	}
 
-	.case-page.is-header-hidden .case-header,
-	.case-page.case-pulling .case-header {
+	.case-page.is-header-hidden .case-header {
 		opacity: 0;
 		transform: translate3d(0, -20px, 0);
 		pointer-events: none;
@@ -748,21 +766,14 @@ const animatedVideos = new Set([
 		min-height: 0;
 		overflow: auto;
 		border-radius: 3px;
-		border: 1px solid rgb(25 25 28 / 12%);
-		background: var(--case-content-background);
+		background: white;
 		overscroll-behavior: contain;
 		outline: none;
 		contain: paint;
 	}
 
-	.case-page.is-header-hidden .case-page__layout,
-	.case-page.case-pulling .case-page__layout {
+	.case-page.is-header-hidden .case-page__layout {
 		margin-top: calc((var(--ui-line-height, 24px) + 24px) * -1);
-	}
-
-	.case-page.case-preview .case-page__layout,
-	.case-page.case-preview .case-header {
-		transition: none;
 	}
 
 	:global(.case-entering) .case-page__layout {
@@ -822,7 +833,14 @@ const animatedVideos = new Set([
 	.case-page__content {
 		width: 100%;
 		min-height: 100%;
-		background: var(--case-content-background);
+		position: relative;
+		background: white;
+	}
+
+	.case-minimap-stage {
+		position: relative;
+		min-height: 0;
+		overflow: clip;
 	}
 
 	.case-minimap {
@@ -926,7 +944,7 @@ const animatedVideos = new Set([
 			gap: 0;
 		}
 
-		.case-minimap {
+		.case-minimap-stage {
 			display: none;
 		}
 	}
@@ -1002,9 +1020,6 @@ const animatedVideos = new Set([
 			margin-top: 0;
 		}
 
-		.case-page.case-pulling .case-page__layout {
-			margin-top: calc(-56px - env(safe-area-inset-top));
-		}
 
 		.case-page__content {
 			width: 100%;
@@ -1021,12 +1036,13 @@ const animatedVideos = new Set([
 			transform: none;
 		}
 
-		.case-minimap {
+		.case-minimap-stage {
 			display: none;
 		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.case-page .case-header, .case-page .case-page__layout { transition: none; }
+		.case-page .case-header, .case-page .case-page__layout,
+		.case-page .case-header *, .case-page .case-minimap { transition: none; }
 	}
 </style>
