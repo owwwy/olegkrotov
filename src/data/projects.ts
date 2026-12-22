@@ -31,7 +31,7 @@ export const projects: Project[] = [
 		category: 'Прозрачная платформа для питомцев и приютов',
 		image: '/projects/blagodey.webp',
 		imageAlt: 'Собака и кошка — проект Blagodey',
-		gallery: numberedGallery('blagodey', 14),
+		gallery: numberedGallery('blagodey', 30),
 	},
 	{
 		slug: 'busa',
