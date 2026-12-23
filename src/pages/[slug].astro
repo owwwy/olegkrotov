@@ -23,6 +23,7 @@ const gallery = project.gallery ?? [];
 const homeProjectCovers = projects.map((item) => item.image);
 const publicAssetExists = (assetPath: string) => existsSync(join(process.cwd(), 'public', assetPath.replace(/^\//, '')));
 const animatedImages = new Set([
+	'/projects/blagodey/05.webp',
 	'/projects/busa/03.webp',
 	'/projects/jetsite/2.webp',
 	'/projects/jetsite/4.webp',
@@ -34,6 +35,8 @@ const animatedImages = new Set([
 	'/projects/upravlead/06.webp',
 ]);
 const animatedVideos = new Set([
+	'/projects/blagodey/09.webm',
+	'/projects/blagodey/18.webm',
 	'/projects/jetsite/7.webm',
 	'/projects/jetsite/10.webm',
 	'/projects/jetsite/12.webm',
